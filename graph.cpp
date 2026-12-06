@@ -18,11 +18,10 @@
 // ---------------------------------------------------------------------------
 
 int addActor(Graph& g, const std::string& name) {
-    for (const auto& actorName : g.actorName) {
-        if(name == actorName)
-        {
-            return g.actorId[name];
-        }
+    auto exists = g.actorId.find(name);
+    if(exists != g.actorId.end())
+    {
+        return exists->second;
     }
 
     g.actorName.push_back(name);
@@ -33,9 +32,10 @@ int addActor(Graph& g, const std::string& name) {
 }
 
 int findActor(const Graph& g, const std::string& name) {
-    if(g.actorId.find(name) != g.actorId.end())
+    auto exists = g.actorId.find(name);
+    if(exists != g.actorId.end())
     {
-        return g.actorId.find(name)->second;
+        return exists->second;
     }
     return -1;
 }
@@ -77,16 +77,25 @@ int costars(const Graph& g, int actor) {
 }
 
 int common(const Graph& g, int a, int b) {
-    int count = 0;
+    std::unordered_map<int, int> seen;
+
+    
     for (const auto& edgeA : g.adj[a]) {
-        for(const auto& edgeB : g.adj[edgeA.actor])
-        {
-            if(edgeB.actor == b)
-            {
-                count++;
-            }
+        if (edgeA.actor != a && edgeA.actor != b) {
+            seen[edgeA.actor] = 1;
         }
     }
+
+    
+    int count = 0;
+    for (const auto& edgeB : g.adj[b]) {
+        auto it = seen.find(edgeB.actor);
+        if (it != seen.end() && it->second == 1) {
+            count++;
+            it->second = 2; 
+        }
+    }
+
     return count;
 }
 
@@ -129,7 +138,6 @@ void bfs(const Graph& g, int source, int blocked, int maxDist,
 std::string formatPath(const Graph& g, int source, int target,
                        const std::vector<Edge>& parent) {
     if(source == target) return g.actorName[source];
-
     std::vector<Edge> path;
     for (int curr = target; curr != source; curr = parent[curr].actor)
     {
@@ -143,7 +151,8 @@ std::string formatPath(const Graph& g, int source, int target,
         oss << " -(" << g.movieTitle[path[i].movie] << ")- " << g.actorName[path[i].actor];
     }
     //std::cout << std::endl << oss.str() << std::endl;
-    return oss.str();
+    std::string temp = oss.str();
+    return temp;
 }
 
 // ---------------------------------------------------------------------------
@@ -151,18 +160,106 @@ std::string formatPath(const Graph& g, int source, int target,
 // ---------------------------------------------------------------------------
 
 int within(const Graph& g, int actor, int k) {
-    (void)g; (void)actor; (void)k;  // TODO
-    return 0;
+    std::vector<bool> visited(g.actorName.size(), false);
+    std::vector<int> dist(g.actorName.size(), -1);
+
+    Queue q;
+    visited[actor] = true;
+    dist[actor] = 0;
+    enqueue(q,actor);
+    int count = 0;
+    while(!isEmpty(q))
+    {
+        int curr = dequeue(q);
+        if(curr != actor) count++;
+        
+
+        if(dist[curr] < k)
+        {
+            for(const Edge& edge : g.adj[curr])
+            {
+                if(!visited[edge.actor])
+                {
+                    dist[edge.actor] = dist[curr] + 1;
+                    visited[edge.actor] = true;
+                    enqueue(q,edge.actor);
+                }
+            }
+        }
+    }
+    //std::cout << std::endl << count << std::endl;
+    return count;
 }
 
 int farthest(const Graph& g, int actor) {
-    (void)g; (void)actor;  // TODO
-    return 0;
+    std::vector<bool> visited(g.actorName.size(), false);
+    std::vector<int> dist(g.actorName.size(), -1);
+
+    Queue q;
+    visited[actor] = true;
+    dist[actor] = 0;
+    enqueue(q,actor);
+    
+    while(!isEmpty(q))
+    {
+        int curr = dequeue(q);
+        
+
+        for(const Edge& edge : g.adj[curr])
+        {
+            if(!visited[edge.actor])
+            {
+                dist[edge.actor] = dist[curr] + 1;
+                visited[edge.actor] = true;
+                enqueue(q,edge.actor);
+            }
+        }
+        
+    }
+    //std::cout << std::endl << count << std::endl;
+    int largest = -1;
+    for(size_t i = 0; i < dist.size(); i++)
+    {
+        if(dist[i] > largest)
+        {
+            largest = dist[i];
+        }
+    }
+    return largest;
 }
 
 int avoid(const Graph& g, int a, int b, int blocked) {
-    (void)g; (void)a; (void)b; (void)blocked;  // TODO
-    return 0;
+    if(blocked == a || blocked == b) return -1;
+    if(a == b) return 0;
+
+    std::vector<int> dist(g.actorName.size(), -1);
+    Queue q;
+    std::vector<bool> visited(g.actorName.size(), false);
+    visited[blocked] = true;
+
+    visited[a] = true;
+    dist[a] = 0;
+    enqueue(q, a);
+
+    while(!isEmpty(q))
+    {
+        int curr = dequeue(q);
+
+        if(curr == b) return dist[curr];
+
+        for(const Edge& edge : g.adj[curr])
+        {
+            if(!visited[edge.actor])
+            {
+                visited[edge.actor] = true;
+                dist[edge.actor] = dist[curr] + 1;
+                enqueue(q, edge.actor);
+            }
+        }
+    }
+    return -1;
+
+    
 }
 
 // ---------------------------------------------------------------------------
@@ -170,11 +267,75 @@ int avoid(const Graph& g, int a, int b, int blocked) {
 // ---------------------------------------------------------------------------
 
 int countShortestPaths(const Graph& g, int a, int b) {
-    (void)g; (void)a; (void)b;  // TODO
-    return 0;
+    if(a == b) return 1;
+    std::vector<int> dist(g.actorName.size(), INT32_MAX);
+    std::vector<long long> ways(g.actorName.size(), 0);
+    std::vector<int> lastSeenFrom(g.actorName.size(), -1);
+    Queue q;
+    dist[a] = 0;
+    ways[a] = 1;
+    enqueue(q, a);
+    while(!isEmpty(q))
+    {
+        int curr = dequeue(q);
+        if(dist[curr] >= dist[b]) continue;
+        for(const Edge& edge: g.adj[curr])
+        {
+            if(lastSeenFrom[edge.actor] == curr) continue;
+            lastSeenFrom[edge.actor] = curr;
+            
+            if(dist[edge.actor] > dist[curr] + 1)
+            {
+                dist[edge.actor] = dist[curr] + 1;
+                ways[edge.actor] = ways[curr];
+                enqueue(q, edge.actor);
+            }
+            else if(dist[edge.actor] == dist[curr] + 1)
+            {
+                ways[edge.actor] = (ways[edge.actor] + ways[curr]) % 1000000007;
+            }
+        }
+    }
+    return ways[b];
 }
 
-int meet(const Graph& g, int a, int b) {
-    (void)g; (void)a; (void)b;  // TODO
-    return 0;
+static std::vector<int> getDistances(const Graph& g, int a)
+{
+    std::vector<int> dist(g.actorName.size(), -1);
+    Queue q;
+
+    dist[a] = 0;
+    enqueue(q, a);
+    while(!isEmpty(q))
+    {
+        int curr = dequeue(q);
+        for(const Edge& edge: g.adj[curr])
+        {
+            if(dist[edge.actor] == -1)
+            {
+                dist[edge.actor] = dist[curr] + 1;
+                enqueue(q, edge.actor);
+            }
+        }
+    }
+    return dist;
 }
+int meet(const Graph& g, int a, int b) {
+    std::vector<int> distA = getDistances(g, a);
+    if(distA[b] == -1) return 0;
+
+    std::vector<int> distB = getDistances(g, b);
+
+    int count = 0;
+    int shortestDist = distA[b];
+
+    for(size_t m = 0; m < g.actorName.size(); ++m)
+    {
+        if(distA[m] != -1 && distB[m] != -1)
+        {
+            if(distA[m] + distB[m] == shortestDist) count++;
+        }
+    }
+    return count;
+}
+

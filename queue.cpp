@@ -15,10 +15,25 @@ void enqueue(Queue& q, int value) {
 
     if(q.count == (int) q.data.size())
     {
-        if(q.count == 0) q.data.resize(8);
-        else q.data.resize(q.data.size() * 2);
+        int newcap = -1;
+        if(q.count == 0)
+        {
+           
+            newcap = 8;
+        } 
+        else 
+        {
+           newcap = q.data.size() * 2;
+        }
+        std::vector<int> newdata(newcap);
+        for (int i = 0; i < q.count; ++i) {
+            newdata[i] = q.data[(q.front + i) % static_cast<int>(q.data.size())];
+        }
+        q.data = std::move(newdata);
+        q.front = 0;
+
     }
-    int tail = (q.front + q.count % q.data.size());
+    int tail = (q.front + q.count) % q.data.size();
     q.data[tail] = value;
     q.count++;
 }

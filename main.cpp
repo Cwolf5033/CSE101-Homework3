@@ -55,29 +55,102 @@ static std::string answerQuery(const Graph& g, const std::vector<std::string>& w
 // file cannot be opened. Each line is a movie title followed by the names of
 // its actors, separated by spaces (Section 8.1).
 static bool loadData(Graph& g, const std::string& path) {
-    // TODO: open the file; for each line, read the title and the actor names,
-    // turn each name into an id with addActor, then call addMovie
-    (void)g; (void)path;
-    return false;
+    //std::cout << "opening file" << std::endl;
+    std::ifstream file(path);
+    //std::cout << "file" << std::endl;
+
+    if(!file.is_open())
+    {
+        //std::cout << "test" << std::endl;
+        return false;
+    }
+    
+    //std::cout << "Opened file at " << path << std::endl;
+
+    std::string line;
+    std::vector<int> cast;
+    
+    std::string title;
+    std::string actor;
+    while(std::getline(file, line))
+    {
+        if(line.empty()) continue;
+        std::stringstream ss(line);
+       
+        
+        if(!(ss >> title)) continue;
+        //std::cout << title << std::endl;
+        cast.clear();
+        while(ss >> actor)
+        {
+            //std::cout << actor << std::endl;
+            int id = addActor(g, actor);
+            cast.push_back(id);
+        }
+        //std::cout << "finished reading file" << std::endl;
+        addMovie(g, title, cast);
+        
+    }
+    return true;
 }
 
 int main(int argc, char* argv[]) {
     // TODO: check the command line (Section 9)
-    (void)argc; (void)argv;
+    if(argc != 3)
+    {
+        std::cerr << "Usage: ./sixdegrees <input_file> <output_file>" << std::endl;
+        return 1;
+    }
+    
 
     Graph g;
+    //std::cout << "tests" << std::endl;
     if (!loadData(g, "cleaned_movielist.txt")) {
-        // TODO: print the error message and exit (Section 9)
+        std::cerr << "Error: cannot open " << "cleaned_movielist.txt" << std::endl; 
+        return 1;
     }
 
     // TODO: open the input file argv[1] and the output file argv[2]
+    std::ifstream inFile(argv[1]);
+    if(!inFile.is_open())
+    {
+        std::cerr << "Error: cannot open " << argv[1] << std::endl; 
+        return 1;
+    }
+    std::ofstream outFile(argv[2]);
+    if(!outFile.is_open())
+    {
+        std::cerr << "Error: cannot open " << argv[2] << std::endl; 
+        return 1;
+    }
 
     // TODO: for each line of the input file:
     //   - split it into words, in order
     //   - skip the line if it has no words
     //   - write answerQuery(g, words) and a newline to the output file
-    std::vector<std::string> words;
-    if (!words.empty()) answerQuery(g, words);
+    std::string line;
+    
+    while(std::getline(inFile, line))
+    {
+        //std::cout << line << std::endl;
+        std::vector<std::string> words;
+        if(line.empty()) continue;
+
+        std::stringstream ss(line);
+        std::string word;
+        //std::cout << word << std::endl;
+        while(ss>>word)
+        {
+            words.push_back(word);
+        }
+        if (!words.empty()) {
+            
+            //std::cout << temp << std::endl;
+            outFile << answerQuery(g, words) << std::endl;
+        }
+    }
+    
+    
 
     return 0;
 }
