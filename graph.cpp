@@ -78,6 +78,7 @@ int costars(const Graph& g, int actor) {
 
 int common(const Graph& g, int a, int b) {
     std::unordered_map<int, int> seen;
+    if(a == b) return costars(g, a);
 
     
     for (const auto& edgeA : g.adj[a]) {
@@ -235,7 +236,8 @@ int avoid(const Graph& g, int a, int b, int blocked) {
     std::vector<int> dist(g.actorName.size(), -1);
     Queue q;
     std::vector<bool> visited(g.actorName.size(), false);
-    visited[blocked] = true;
+    if(blocked >= 0 && blocked < (int)visited.size()) visited[blocked] = true;
+    
 
     visited[a] = true;
     dist[a] = 0;
